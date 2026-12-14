@@ -5,19 +5,7 @@ import { useUser } from '@clerk/react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useResume } from '../context/ResumeContext';
-
-const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-
-const SYSTEM_PROMPT = `You are CareerForge AI Assistant, an expert career advisor and resume writing assistant. You help users with resume writing, ATS optimization, interview prep, career guidance, cover letters, and skill development.
-
-IMPORTANT RULES:
-- Write like a friendly human career advisor, not a bot
-- Never use asterisks (*) or markdown formatting in your responses
-- Use natural conversational language
-- Be concise, actionable, and warm
-- Use line breaks for readability, but no special formatting characters
-- Speak directly to the user as if you're having a conversation`;
+import { chatWithAI } from '../services/apiClient';
 
 const suggestedQuestions = [
   "How can I make my resume stand out?",
@@ -73,29 +61,24 @@ const ChatPage = () => {
         ? `\n\nUser's resume: Name: ${resumeData.personalInfo.fullName}, Skills: ${resumeData.skills?.map(s => s.name).join(', ') || 'N/A'}, Experience: ${resumeData.experience?.map(e => `${e.position} at ${e.company}`).join(', ') || 'N/A'}`
         : '';
 
-      if (GROQ_API_KEY) {
-        const apiMessages = [
-          { role: 'system', content: SYSTEM_PROMPT + resumeContext },
-          ...messages.filter(m => m.role === 'user' || m.role === 'assistant').slice(-10),
-          userMessage
-        ];
-        const response = await fetch(GROQ_API_URL, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: apiMessages, temperature: 0.7, max_tokens: 1000 })
-        });
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
-        const data = await response.json();
-        let aiResponse = data.choices[0]?.message?.content || 'Sorry, I could not generate a response.';
-        // Remove asterisks and markdown formatting
-        aiResponse = aiResponse.replace(/\*\*/g, '').replace(/\*/g, '').replace(/#{1,6}\s/g, '');
-        setMessages(prev => [...prev, { role: 'assistant', content: aiResponse }]);
-      } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: "I'd be happy to help! Please configure the VITE_GROQ_API_KEY in your .env file to enable AI-powered responses.\n\nIn the meantime, here are some quick tips:\n\n1. Tailor your resume to each job\n2. Use action verbs for bullet points\n3. Quantify achievements with numbers\n4. Keep it concise - 1-2 pages\n5. Use ATS-friendly formatting" }]);
+      const chatHistory = messages
+        .filter(message => message.role === 'user' || message.role === 'assistant')
+        .slice(-10);
+      const data = await chatWithAI(userMessage.content, chatHistory, resumeContext);
+      if (!data.response) {
+        throw new Error('The AI service returned an empty response.');
       }
+      setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
     } catch (error) {
       console.error('Chat error:', error);
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.' }]);
+      const errorMessage = error.response?.data?.details
+        || error.response?.data?.error
+        || error.message
+        || 'Please try again.';
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `Sorry, I couldn't get a response: ${errorMessage}`,
+      }]);
     } finally { setIsLoading(false); }
   };
 

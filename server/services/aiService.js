@@ -103,7 +103,7 @@ exports.generateCoverLetter = async (resumeText, jdText, tone = 'professional') 
 
 // Chat with AI Assistant
 exports.chat = async (message, chatHistory = [], resumeContext = '') => {
-  const systemMessage = `You are ResumeForge AI Assistant, an expert career advisor and resume writing assistant. You help users with:
+  const systemMessage = `You are CareerForge AI Assistant, an expert career advisor and resume writing assistant. You help users with:
 - Resume writing tips and best practices
 - ATS optimization advice
 - Interview preparation tips
@@ -113,7 +113,9 @@ exports.chat = async (message, chatHistory = [], resumeContext = '') => {
 - Salary negotiation tips
 - Professional branding guidance
 
-Be concise, actionable, and friendly. If asked about something unrelated to careers/resumes, politely redirect.${resumeContext ? '\n\n' + resumeContext : ''}`;
+Give accurate, specific, and actionable advice. Be concise, warm, and conversational. Ask a focused follow-up question when essential details are missing. Do not invent resume details, achievements, metrics, or job requirements. If asked about something unrelated to careers or resumes, politely redirect. Avoid markdown decoration and asterisks.
+
+${resumeContext ? `Context from the user's resume:\n${resumeContext}` : ''}`;
 
   const messages = [
     { role: 'system', content: systemMessage },
