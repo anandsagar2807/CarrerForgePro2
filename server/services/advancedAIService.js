@@ -10,7 +10,7 @@ const groqRequest = async (messages, temperature = 0.7, maxTokens = 3000) => {
 
   try {
     const payload = {
-      model: 'llama-3.3-70b-versatile',
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
       messages,
       temperature,
       max_tokens: maxTokens,
